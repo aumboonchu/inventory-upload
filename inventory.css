@@ -49,3 +49,24 @@
   .stock-table th, .stock-table td { padding: 10px 4px; }
   .stock-table :is(th,td):nth-child(3) { width: 29%; padding-left: 10px; }
 }
+
+.stock-kpis { margin: 0 24px 20px; padding: 15px 0; border: 1px solid var(--border); border-radius: var(--radius); gap: 0; }
+.stock-kpis > div,.stock-kpis > div:first-child { padding: 0 18px; }
+.stock-kpis dt,.stock-source span,.stock-distribution small,#inventoryCount { color: var(--muted-foreground); }
+#jibStockUploadBtn.primary .stock-upload-icon { filter: brightness(0) invert(1); }
+.stock-insights { padding: 18px 24px; background: var(--background); }
+.stock-list { padding: 22px 24px 26px; }
+.stock-list-heading h2 { font-size: 18px; }
+.stock-table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.stock-table tbody tr:last-child > * { border-bottom: 0; }
+.stock-table tbody tr:hover { background: var(--background); }
+.stock-table thead th { color: var(--muted-foreground); }
+.stock-notice { padding-inline: 24px; }
+@media (max-width: 760px) {
+  .stock-kpis { margin: 0 16px 16px; padding: 0; gap: 0; }
+  .stock-kpis > div,.stock-kpis > div:first-child,.stock-kpis > div:nth-child(odd) { padding: 12px; }
+  .stock-kpis > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+  .stock-kpis dd { font-size: 24px; }
+  .stock-insights,.stock-list { padding: 18px 16px; }
+  .stock-notice { padding-inline: 16px; }
+}

@@ -130,6 +130,10 @@
         <input id="salesFile" type="file" accept=".xlsx" aria-label="ไฟล์ยอดขาย Excel" hidden>
       </div>
       <div id="salesUploadFeedback" role="status" aria-live="polite"></div>
+      <div id="salesImportProgressWrap" class="sales-import-progress" hidden>
+        <div><label for="salesImportProgress">นำเข้าข้อมูลแล้ว</label><span id="salesImportPercent" aria-hidden="true">0%</span></div>
+        <progress id="salesImportProgress" max="1" value="0"></progress>
+      </div>
       <div id="salesPreview"></div>
       <div class="dialog-actions"><button id="salesCancel" type="button" class="button secondary">ยกเลิก</button>
         <button id="salesConfirm" type="button" class="button primary" disabled>${icon("upload")}ยืนยันนำเข้า</button></div>
@@ -406,6 +410,10 @@
     el("salesFile").value = "";
     el("salesFileName").textContent = "ยังไม่ได้เลือกไฟล์";
     el("salesPreview").replaceChildren();
+    el("salesImportProgressWrap").hidden = true;
+    el("salesImportProgress").max = 1;
+    el("salesImportProgress").value = 0;
+    el("salesImportPercent").textContent = "0%";
     feedback();
     el("salesCancel").disabled = el("salesChoose").disabled = false;
     el("salesCancel").textContent = "ยกเลิก";
@@ -508,6 +516,14 @@
     draft.pause = false;
     const valid = () => active(s) && s.draft === draft;
     const total = draft.rows.length;
+    const updateProgress = () => {
+      const bar = el("salesImportProgress");
+      bar.max = total;
+      bar.value = draft.offset;
+      el("salesImportPercent").textContent = Math.floor(draft.offset * 100 / total) + "%";
+      el("salesImportProgressWrap").hidden = false;
+    };
+    updateProgress();
     const progress = () => `${count(draft.offset)} / ${count(total)} แถว · เพิ่ม ${count(draft.added)} แถว · ข้ามรายการซ้ำ ${count(draft.skipped)} แถว`;
     const resume = () => {
       draft.sending = false;
@@ -542,6 +558,7 @@
         draft.offset += result.received;
         draft.added += result.added;
         draft.skipped += result.skipped;
+        updateProgress();
         if (result.month > draft.month) draft.month = result.month;
         if (result.added && result.month > draft.addedMonth) draft.addedMonth = result.month;
         if (draft.pause && draft.offset < total) {

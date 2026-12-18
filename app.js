@@ -104,7 +104,7 @@ function shell(content, active = role) {
       <aside class="workspace-sidebar" id="workspaceSidebar" aria-label="พื้นที่ทำงาน" ${sidebarHidden ? "hidden" : ""}>
         <a class="workspace-brand" href="index.html"><span class="workspace-mark">JIB</span><span><strong>Inventory</strong><small>JIB WORKSPACE</small></span></a>
         <span class="nav-caption">WORKSPACE</span>
-        <nav class="workspace-nav">${links.map(navLink).join("")}</nav>
+        <nav class="workspace-nav" aria-label="เมนูหลัก">${links.map((key, index) => `${isAdmin && key === supplierKeys[0] && index ? '<span class="nav-group-label" aria-hidden="true">SUPPLIERS</span>' : ""}${navLink(key)}`).join("")}</nav>
         <button class="workspace-account" id="logoutBtn" type="button" title="ออกจากระบบ"><span class="account-avatar">${isAdmin ? "A" : vendorLabel[role].slice(0, 1)}</span><span><strong>${escapeHtml(vendorLabel[role])}</strong><small>ออกจากระบบ</small></span></button>
       </aside>
       <div class="workspace-main">
