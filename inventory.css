@@ -3,7 +3,7 @@
 .stock-kpis > div:first-child { border: 0; padding-left: 0; }
 .stock-kpis dt, .stock-source span, .stock-distribution small, #inventoryCount { color: #58665e; font-size: 12px; }
 .stock-kpis dd { margin: 5px 0 0; font-size: 29px; line-height: 1.35; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.stock-kpis [data-stock-metric="units"] { color: var(--teal); }
+.stock-kpis [data-stock-metric="units"] { color: var(--primary); }
 #jibStockUploadBtn.primary .stock-upload-icon { filter: brightness(.24); }
 .stock-insights { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 32px; padding: 22px 32px; background: var(--canvas); border-block: 1px solid var(--line); }
 .stock-source { display: grid; align-content: start; gap: 4px; }
@@ -50,17 +50,17 @@
   .stock-table :is(th,td):nth-child(3) { width: 29%; padding-left: 10px; }
 }
 
-.stock-kpis { margin: 0 24px 20px; padding: 15px 0; border: 1px solid var(--border); border-radius: var(--radius); gap: 0; }
+.stock-kpis { margin: 0 24px 20px; padding: 15px 0; border: 1px solid var(--border); border-radius: var(--radius); gap: 0; background: var(--background); }
 .stock-kpis > div,.stock-kpis > div:first-child { padding: 0 18px; }
 .stock-kpis dt,.stock-source span,.stock-distribution small,#inventoryCount { color: var(--muted-foreground); }
-#jibStockUploadBtn.primary .stock-upload-icon { filter: brightness(0) invert(1); }
-.stock-insights { padding: 18px 24px; background: var(--background); }
+#jibStockUploadBtn.primary .stock-upload-icon { filter: brightness(0); }
+.stock-insights { padding: 18px 24px; background: var(--secondary); }
 .stock-list { padding: 22px 24px 26px; }
 .stock-list-heading h2 { font-size: 18px; }
 .stock-table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .stock-table tbody tr:last-child > * { border-bottom: 0; }
 .stock-table tbody tr:hover { background: var(--background); }
-.stock-table thead th { color: var(--muted-foreground); }
+.stock-table thead th { color: var(--primary-foreground); }
 .stock-notice { padding-inline: 24px; }
 @media (max-width: 760px) {
   .stock-kpis { margin: 0 16px 16px; padding: 0; gap: 0; }
