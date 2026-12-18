@@ -25,6 +25,7 @@
   --ring: var(--primary);
   --ring-soft: #3b599840;
   --destructive: #b42318;
+  --destructive-surface: #fff0ed;
   --success: #12634d;
   --success-surface: #eaf5ef;
   --warning: #925310;
@@ -534,6 +535,11 @@ td { padding: 12px; }
 .order-state-partial { background: var(--warning-surface); color: var(--warning); }
 .order-state-complete { background: var(--success-surface); color: var(--success); }
 .description-cell,.jib-stock-cell,.sales-30-numbers { font-size: 13px; line-height: 20px; }
+.adj-label { display: none; }
+.adj-numbers { font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.adj-number[data-state="surplus"], .adj-number[data-state="deficit"] { display: inline-block; min-width: 36px; padding: 2px 7px; border-radius: 5px; font-weight: 750; text-align: center; overflow-wrap: anywhere; }
+.adj-number[data-state="surplus"] { color: var(--success); background: var(--success-surface); }
+.adj-number[data-state="deficit"] { color: var(--destructive); background: var(--destructive-surface); }
 .vendor-values { gap: 3px 8px; }
 .vendor-values strong { font-size: 13px; font-variant-numeric: tabular-nums; }
 .vendor-values span { font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -583,13 +589,14 @@ dialog::backdrop { background: #18181b70; backdrop-filter: blur(2px); }
   .admin-table table { min-width: 800px; }
   .admin-table table.supplier-visible-1 { min-width: 520px; }
   .admin-table table.supplier-visible-2 { min-width: 700px; }
-  .admin-table table.has-sales-30.supplier-visible-1 { min-width: 680px; }
-  .admin-table table.has-sales-30.supplier-visible-2 { min-width: 820px; }
-  .admin-table table.has-sales-30.supplier-visible-3 { min-width: 1000px; }
+  .admin-table table.has-sales-30.supplier-visible-1 { min-width: 778px; }
+  .admin-table table.has-sales-30.supplier-visible-2 { min-width: 918px; }
+  .admin-table table.has-sales-30.supplier-visible-3 { min-width: 1098px; }
   .part-column { width: 144px; }
   .supplier-column { width: 148px; }
   .jib-stock-column { width: 90px; }
   .sales-30-column { width: 112px; }
+  .adj-column { width: 98px; }
 }
 @media (max-width: 1180px) {
   .admin-search { min-width: min(230px,100%); }
@@ -627,6 +634,8 @@ dialog::backdrop { background: #18181b70; backdrop-filter: blur(2px); }
   .product-filter-button { padding: 5px 9px; min-height: 32px; }
   .admin-table { border: 0; border-radius: 0; }
   .admin-table .inventory-row { padding: 14px 0; border-top: 1px solid var(--border); gap: 0 4px; }
+  .admin-table .adj-cell { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .adj-label { display: inline; color: var(--muted-foreground); font-size: 11px; font-weight: 600; }
   .admin-table .inventory-row:hover td, .admin-table .inventory-row.state-partial:hover td { background: transparent; }
   .admin-table .supplier-cell { padding: 10px 7px; border-radius: 5px; background: var(--secondary); }
   .admin-table .inventory-row:hover .supplier-cell { background: var(--secondary); }

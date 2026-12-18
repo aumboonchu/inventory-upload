@@ -6,6 +6,7 @@ const privateStockPage = window.APP_CONFIG?.showJibStock === true;
 const showJibStock = page === "admin" && role === "admin" &&
   (privateStockPage || document.body.dataset.jibStock === "true");
 const showAdminSales30 = page === "admin" && role === "admin" && !privateStockPage;
+const showAdminAdj = showAdminSales30 && showJibStock;
 const adminPageTitle = "Combined Allocation";
 const vendorLabel = { synnex: "Synnex", vst: "VST", ais: "AIS", admin: "Admin" };
 const supplierKeys = ["synnex", "vst", "ais"];
@@ -589,14 +590,15 @@ function supplierFilterControls() {
   `;
 }
 
-function renderAdminTable({ parts, sales30Totals }, query = "") {
+function renderAdminTable({ parts, sales30Totals, sales21Info }, query = "") {
   const suppliers = getActiveAdminSuppliers();
   return `<table class="supplier-visible-${suppliers.length}${showAdminSales30 ? " has-sales-30" : ""}"><thead><tr>
     <th class="part-column" scope="col">Part No. / สถานะ</th><th class="description-column" scope="col">Description</th>
     ${showJibStock ? '<th class="jib-stock-column" scope="col">JIB Stock</th>' : ""}
     ${showAdminSales30 ? '<th class="sales-30-column" scope="col">ยอดขาย 30 วัน<small>ทุกสาขา</small></th>' : ""}
+    ${showAdminAdj ? '<th class="adj-column" scope="col" title="JIB Stock − ยอดขายย้อนหลัง 21 วัน">ADJ-M<small>Stock − Sales 21D</small></th>' : ""}
     ${suppliers.map((supplier) => `<th class="supplier-column" scope="col">${vendorLabel[supplier]}<small>Qty · Price ex VAT</small></th>`).join("")}
-    </tr></thead><tbody id="adminBody">${adminRows(parts, query, suppliers, sales30Totals)}</tbody></table>`;
+    </tr></thead><tbody id="adminBody">${adminRows(parts, query, suppliers, sales30Totals, sales21Info)}</tbody></table>`;
 }
 
 function filteredAdminParts(parts, query = "") {
@@ -608,9 +610,9 @@ function filteredAdminParts(parts, query = "") {
     .filter((part) => adminOrderFilter === "all" || orderStateFor(part).key === adminOrderFilter);
 }
 
-function adminRows(parts, query, suppliers, sales30Totals) {
+function adminRows(parts, query, suppliers, sales30Totals, sales21Info) {
   const rows = filteredAdminParts(parts, query);
-  const columns = 2 + Number(showJibStock) + Number(showAdminSales30) + suppliers.length;
+  const columns = 2 + Number(showJibStock) + Number(showAdminSales30) + Number(showAdminAdj) + suppliers.length;
   if (!rows.length) return `<tr><td class="inventory-empty" colspan="${columns}">ไม่พบรายการสินค้า</td></tr>`;
   return rows.map((part) => {
     const available = suppliers.filter((supplier) => part[supplier]).length;
@@ -619,6 +621,7 @@ function adminRows(parts, query, suppliers, sales30Totals) {
       <td class="description-cell">${escapeHtml(part.description || "—")}</td>
       ${showJibStock ? `<td class="jib-stock-cell"><span class="jib-stock-label">JIB Stock</span><span class="jib-stock-value">${Number.isSafeInteger(part.jibStock) ? stockNumber.format(part.jibStock) : "—"}</span></td>` : ""}
       ${showAdminSales30 ? adminSales30Cell(part.partNo, sales30Totals) : ""}
+      ${showAdminAdj ? adminAdjCell(part, sales30Totals, sales21Info) : ""}
       ${suppliers.map((supplier) => `<td class="supplier-cell ${part[supplier] ? "" : "no-inventory"}" data-supplier="${vendorLabel[supplier]}">${vendorCell(part[supplier], part, supplier)}</td>`).join("")}
     </tr>`;
   }).join("");
@@ -632,6 +635,22 @@ function sales30Numbers(total) {
 function adminSales30Cell(partNo, totals) {
   const key = normalizePartNo(partNo);
   return `<td class="sales-30-cell" data-sales30-part="${escapeHtml(key)}"><span class="sales-30-label">ยอดขาย 30 วัน · ทุกสาขา</span><div class="sales-30-numbers">${sales30Numbers(totals?.get(key))}</div></td>`;
+}
+
+function adjNumbers(part, total, info) {
+  const unknown = '<span class="adj-number empty" data-state="unknown" title="ไม่มีข้อมูลสต็อกหรือยอดขาย 21 วันสำหรับคำนวณ">—</span>';
+  if (!info?.daysWithRows || !Number.isSafeInteger(part?.jibStock)) return unknown;
+  const units = total?.units21 ?? 0;
+  const value = part.jibStock - units;
+  if (!Number.isSafeInteger(units) || !Number.isSafeInteger(value)) return unknown;
+  const state = value >= 0 ? "surplus" : "deficit";
+  const detail = `JIB Stock ${stockNumber.format(part.jibStock)} − ยอดขาย 21 วัน ${stockNumber.format(units)} · มีรายการนำเข้า ${info.daysWithRows}/21 วัน`;
+  return `<strong class="adj-number" data-state="${state}" title="${escapeHtml(detail)}">${stockNumber.format(value)}</strong>`;
+}
+
+function adminAdjCell(part, totals, info) {
+  const key = normalizePartNo(part.partNo);
+  return `<td class="adj-cell" data-adj-part="${escapeHtml(key)}"><span class="adj-label">ADJ-M</span><div class="adj-numbers">${adjNumbers(part, totals?.get(key), info)}</div></td>`;
 }
 
 async function readSalesPages(path, params, current, signal, consume) {
@@ -665,6 +684,7 @@ async function loadAdminSales30(data, version) {
   try {
     const iso = /^\d{4}-\d{2}-\d{2}$/;
     const merged=new Map(), days=new Set();
+    let adjAvailable = true, paged = false;
     const result=await readSalesPages("/api/admin/sales/last-30",{},current,null,part => {
       if (!iso.test(part.from) || !iso.test(part.to) || !Array.isArray(part.totals) ||
           !Number.isInteger(part.daysWithRows) || part.daysWithRows < 0 || part.daysWithRows > 30) throw new Error("Invalid sales summary");
@@ -672,20 +692,40 @@ async function loadAdminSales30(data, version) {
         if (!iso.test(day) || day<part.from || day>part.to) throw new Error("Invalid sales date");
         days.add(day);
       }
+      // An older API may only supply 30-day totals. Never estimate 21 days from those totals.
+      const end = Date.parse(part.to + "T00:00:00Z");
+      const expected21 = Number.isFinite(end) ? new Date(end - 20 * 86400000).toISOString().slice(0, 10) : null;
+      paged ||= Boolean(part.next);
+      if (!expected21 || part.from21 !== expected21 || !Number.isInteger(part.daysWithRows21) || part.daysWithRows21 < 0 ||
+          part.daysWithRows21 > Math.min(21, part.daysWithRows) || (paged && !Array.isArray(part.dates)) ||
+          (Array.isArray(part.dates) && part.daysWithRows21 !== new Set(part.dates.filter(day => day >= part.from21)).size)) adjAvailable = false;
       for (const total of part.totals) {
         const n=(merged.get(total.partNo)?.units || 0)+total.units;
         if (typeof total.partNo !== "string" || !Number.isSafeInteger(total.units) || !Number.isSafeInteger(n)) throw new Error("Invalid sales total");
-        merged.set(total.partNo,{units:n});
+        const units21 = (merged.get(total.partNo)?.units21 || 0) + total.units21;
+        if (!Number.isSafeInteger(total.units21) || !Number.isSafeInteger(units21)) adjAvailable = false;
+        merged.set(total.partNo,{units:n,units21:Number.isSafeInteger(units21) ? units21 : 0});
       }
     });
     if (!current()) return;
     const {from,to}=result, daysWithRows=Array.isArray(result.dates) ? days.size : result.daysWithRows;
     data.sales30Totals=merged;
+    const from21 = result.from21;
+    const days21 = Array.isArray(result.dates) ? [...days].filter(day => day >= from21).length : result.daysWithRows21;
+    data.sales21Info = adjAvailable ? {from:from21,to,daysWithRows:days21} : null;
     for (const cell of document.querySelectorAll("[data-sales30-part]")) {
       cell.querySelector(".sales-30-numbers").innerHTML = sales30Numbers(data.sales30Totals.get(cell.dataset.sales30Part));
     }
+    const partsByKey = new Map(data.parts.map(part => [normalizePartNo(part.partNo), part]));
+    for (const cell of document.querySelectorAll("[data-adj-part]")) {
+      const key = cell.dataset.adjPart;
+      cell.querySelector(".adj-numbers").innerHTML = adjNumbers(partsByKey.get(key), merged.get(key), data.sales21Info);
+    }
     const date = (value) => value.split("-").reverse().join("-");
     note.textContent = `ยอดขายทุกสาขา ${date(from)} ถึง ${date(to)} · ${daysWithRows ? `มีรายการที่นำเข้า ${daysWithRows}/30 วัน` : "ไม่มีรายการที่นำเข้าในช่วงนี้"}`;
+    if (showAdminAdj) note.textContent += adjAvailable
+      ? ` · ADJ-M ${date(from21)} ถึง ${date(to)} (${days21}/21 วันมีรายการนำเข้า)`
+      : " · ADJ-M: ไม่มีข้อมูลยอดขาย 21 วัน";
   } catch {
     if (current()) note.textContent = "โหลดยอดขาย 30 วันไม่ได้";
   }
