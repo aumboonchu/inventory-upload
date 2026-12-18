@@ -59,6 +59,12 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+function supplierIdentity(key) {
+  if (!supplierKeys.includes(key)) return escapeHtml(vendorLabel[key] || key);
+  const label = escapeHtml(vendorLabel[key]);
+  return `<span class="supplier-identity"><span class="supplier-logo supplier-logo--${key}"><img src="assets/supplier-${key}.png" alt="${key === "ais" ? label : ""}" decoding="async"></span>${key === "ais" ? "" : `<span class="supplier-name">${label}</span>`}</span>`;
+}
+
 function formatDateTime(value) {
   if (!value) return "-";
   const date = new Date(value);
@@ -98,7 +104,7 @@ function shell(content, active = role) {
     const href = adminPage ? key + ".html" : "upload-" + key + ".html";
     const text = adminPage ? adminLinks[key] : vendorLabel[key];
     const icon = key === "sales" || key === "inventory" ? key : key === "admin" ? (active === key ? "settings" : "settings-muted") : active === key ? "download" : "download-muted";
-    return '<a href="' + href + '"' + (active === key ? ' class="active" aria-current="page"' : "") + ">" + adminIcon(icon) + "<span>" + text + "</span></a>";
+    return '<a href="' + href + '"' + (active === key ? ' class="active" aria-current="page"' : "") + ">" + (adminPage ? adminIcon(icon) + "<span>" + text + "</span>" : supplierIdentity(key)) + "</a>";
   };
   return html`
     <div class="workspace-shell ${sidebarHidden ? "sidebar-hidden" : ""}">
@@ -125,7 +131,7 @@ function loginView(message = "") {
       <main class="login-center"><section class="login-form-wrap">
         <span class="login-workspace-icon">${adminIcon("settings-login")}</span>
         <div><h1>เข้าใช้งาน Inventory</h1><p class="login-intro">เลือกพื้นที่ทำงาน แล้วกรอกรหัสผ่านของคุณ</p></div>
-        <nav class="workspace-picker" aria-label="เลือกพื้นที่ทำงาน">${["admin", ...supplierKeys].map((key) => `<a href="${key === "admin" ? "admin.html" : "upload-" + key + ".html"}" ${role === key ? 'aria-current="page" class="active"' : ""}>${vendorLabel[key]}</a>`).join("")}</nav>
+        <nav class="workspace-picker" aria-label="เลือกพื้นที่ทำงาน">${["admin", ...supplierKeys].map((key) => `<a href="${key === "admin" ? "admin.html" : "upload-" + key + ".html"}" ${role === key ? 'aria-current="page" class="active"' : ""}>${supplierIdentity(key)}</a>`).join("")}</nav>
         <form id="loginForm">
           <div class="field"><label for="password">รหัสผ่าน ${escapeHtml(vendorLabel[role])}</label><div class="password-input"><input id="password" name="password" type="password" autocomplete="current-password" required><button id="passwordVisibility" type="button" aria-pressed="false" aria-controls="password">แสดง</button></div></div>
           <button class="button primary full" type="submit">เข้าใช้งาน <span aria-hidden="true">→</span></button>
@@ -323,7 +329,7 @@ function uploadView(status = "") {
   ];
   app.innerHTML = shell(html`
     <section class="workspace-heading">
-      <div><h1>${escapeHtml(label)} upload</h1><p>นำเข้าข้อมูล ตรวจสอบ แล้วส่งเข้า Inventory</p></div>
+      <div><h1 class="supplier-upload-heading">${supplierIdentity(role)} <span>upload</span></h1><p>นำเข้าข้อมูล ตรวจสอบ แล้วส่งเข้า Inventory</p></div>
       <a class="button secondary" href="template-${role}.csv" download>${adminIcon("download")}ดาวน์โหลด Template</a>
     </section>
     <ol class="workflow-steps" aria-label="Upload progress">
@@ -466,7 +472,7 @@ function vendorCell(data, part, supplier) {
 function partDetailSupplierCard(supplier, part) {
   const data = part[supplier];
   const ordered = Boolean(part.orders?.[supplier]);
-  return `<article class="part-supplier-card ${ordered ? "ordered" : ""} ${data ? "" : "unavailable"}"><div class="part-supplier-heading"><h3>${vendorLabel[supplier]}</h3>${data ? `<span class="badge ${ordered ? "" : "badge-muted"}">${ordered ? "✓ สั่งแล้ว" : "ยังไม่สั่ง"}</span>` : '<span class="hint">ยังไม่มีข้อมูล</span>'}</div>
+  return `<article class="part-supplier-card ${ordered ? "ordered" : ""} ${data ? "" : "unavailable"}"><div class="part-supplier-heading"><h3>${supplierIdentity(supplier)}</h3>${data ? `<span class="badge ${ordered ? "" : "badge-muted"}">${ordered ? "✓ สั่งแล้ว" : "ยังไม่สั่ง"}</span>` : '<span class="hint">ยังไม่มีข้อมูล</span>'}</div>
     ${data ? `<div class="part-supplier-values"><strong>${escapeHtml(data.qty ?? "—")}</strong><span>หน่วย</span><strong class="detail-price">${formatMoney(data.price)}</strong></div><p>Price (ex VAT)</p>` : ""}
     </article>`;
 }
@@ -583,7 +589,7 @@ function supplierFilterControls() {
       ${supplierKeys.map((supplier) => html`
         <label class="supplier-filter-option ${adminSupplierFilters[supplier] ? "active" : ""}">
           <input type="checkbox" value="${supplier}" ${adminSupplierFilters[supplier] ? "checked" : ""}>
-          <span>${escapeHtml(vendorLabel[supplier])}</span>
+          ${supplierIdentity(supplier)}
         </label>
       `).join("")}
     </fieldset>
@@ -597,7 +603,7 @@ function renderAdminTable({ parts, sales30Totals, sales21Info }, query = "") {
     ${showJibStock ? '<th class="jib-stock-column" scope="col">JIB Stock</th>' : ""}
     ${showAdminSales30 ? '<th class="sales-30-column" scope="col">ยอดขาย 30 วัน<small>ทุกสาขา</small></th>' : ""}
     ${showAdminAdj ? '<th class="adj-column" scope="col" title="JIB Stock − ยอดขายย้อนหลัง 21 วัน">ADJ-M<small>Stock − Sales 21D</small></th>' : ""}
-    ${suppliers.map((supplier) => `<th class="supplier-column" scope="col">${vendorLabel[supplier]}<small>Qty · Price ex VAT</small></th>`).join("")}
+    ${suppliers.map((supplier) => `<th class="supplier-column" scope="col">${supplierIdentity(supplier)}<small>Qty · Price ex VAT</small></th>`).join("")}
     </tr></thead><tbody id="adminBody">${adminRows(parts, query, suppliers, sales30Totals, sales21Info)}</tbody></table>`;
 }
 
@@ -622,7 +628,7 @@ function adminRows(parts, query, suppliers, sales30Totals, sales21Info) {
       ${showJibStock ? `<td class="jib-stock-cell"><span class="jib-stock-label">JIB Stock</span><span class="jib-stock-value">${Number.isSafeInteger(part.jibStock) ? stockNumber.format(part.jibStock) : "—"}</span></td>` : ""}
       ${showAdminSales30 ? adminSales30Cell(part.partNo, sales30Totals) : ""}
       ${showAdminAdj ? adminAdjCell(part, sales30Totals, sales21Info) : ""}
-      ${suppliers.map((supplier) => `<td class="supplier-cell ${part[supplier] ? "" : "no-inventory"}" data-supplier="${vendorLabel[supplier]}">${vendorCell(part[supplier], part, supplier)}</td>`).join("")}
+      ${suppliers.map((supplier) => `<td class="supplier-cell ${part[supplier] ? "" : "no-inventory"}" data-supplier="${vendorLabel[supplier]}">${part[supplier] ? `<span class="mobile-supplier-identity">${supplierIdentity(supplier)}</span>` : ""}${vendorCell(part[supplier], part, supplier)}</td>`).join("")}
     </tr>`;
   }).join("");
 }
@@ -750,7 +756,7 @@ function latestUploadsView(uploads) {
   return `<section class="latest-strip"><div class="section-title"><h2>Latest uploads</h2><span class="hint">เวลาประเทศไทย</span></div><div class="latest-grid">
     ${supplierKeys.map((supplier) => {
       const upload = uploads.find((item) => item.vendor === supplier);
-      return `<article class="latest-card latest-${supplier}"><span class="supplier-mark">${supplier === "synnex" ? "S" : vendorLabel[supplier]}</span><div class="latest-info"><h3>${vendorLabel[supplier]}</h3><span>${upload ? escapeHtml(formatDateTime(upload.uploadedAt)) : "รอการอัปโหลด"}</span></div><div class="latest-count"><strong>${escapeHtml(upload?.count ?? 0)}</strong><span>rows</span></div></article>`;
+      return `<article class="latest-card latest-${supplier}"><div class="latest-info"><h3>${supplierIdentity(supplier)}</h3><span>${upload ? escapeHtml(formatDateTime(upload.uploadedAt)) : "รอการอัปโหลด"}</span></div><div class="latest-count"><strong>${escapeHtml(upload?.count ?? 0)}</strong><span>rows</span></div></article>`;
     }).join("")}</div></section>`;
 }
 async function adminView(status = "") {

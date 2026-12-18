@@ -585,6 +585,30 @@ dialog::backdrop { background: #18181b70; backdrop-filter: blur(2px); }
 .login-form-wrap h1 { font-size: 23px; font-weight: 750; }
 .login-private-note { font-size: 11px; align-items: flex-start; }
 
+/* Crop the supplied Synnex and VST artwork to the symbol, leaving the
+   complete AIS wordmark intact. The original image files remain unchanged. */
+.supplier-identity { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; vertical-align: middle; }
+.supplier-name { font: inherit; color: inherit; white-space: nowrap; }
+.supplier-logo { position: relative; display: inline-block; flex: 0 0 auto; width: var(--logo-size, 28px); aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: #fff; }
+.supplier-logo img { position: absolute; display: block; max-width: none; height: auto; }
+.supplier-logo--synnex img { width: 461.538%; left: -15.385%; top: -180.769%; }
+.supplier-logo--vst img { width: 285.714%; left: -9.524%; top: -92.857%; }
+.supplier-logo--ais { width: calc(var(--logo-size, 28px) * 2.3); aspect-ratio: 560 / 220; }
+.supplier-logo--ais img { width: 107.143%; left: -3.571%; top: -86.364%; }
+.workspace-nav .supplier-identity { --logo-size: 24px; }
+.workspace-picker a { display: grid; place-items: center; min-width: 0; min-height: 56px; }
+.workspace-picker .supplier-identity { --logo-size: 23px; flex-direction: column; gap: 3px; }
+.supplier-upload-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.supplier-upload-heading .supplier-identity { --logo-size: 34px; gap: 9px; }
+.latest-info .supplier-identity { --logo-size: 30px; color: inherit; font-size: inherit; }
+.latest-info .supplier-name { color: inherit; font-size: inherit; }
+.supplier-filter .supplier-identity { --logo-size: 19px; gap: 4px; }
+.supplier-filter-option input { flex: 0 0 auto; }
+.supplier-column .supplier-identity { --logo-size: 24px; }
+.supplier-column .supplier-name { text-transform: none; }
+.mobile-supplier-identity { display: none; }
+.part-supplier-heading .supplier-identity { --logo-size: 29px; }
+
 @media (min-width: 761px) {
   .admin-table table { min-width: 800px; }
   .admin-table table.supplier-visible-1 { min-width: 520px; }
@@ -621,6 +645,7 @@ dialog::backdrop { background: #18181b70; backdrop-filter: blur(2px); }
   .latest-grid { gap: 6px; }
   .latest-card { border: 1px solid var(--border); background: var(--surface); min-height: 100px; padding: 9px; }
   .latest-info h3 { font-size: 12px; }
+  .latest-info .supplier-identity { --logo-size: 22px; gap: 4px; }
   .latest-synnex .latest-info h3 { color: var(--primary); }
   .latest-info span { font-size: 10px; }
   .latest-count strong { font-size: 22px; }
@@ -638,6 +663,9 @@ dialog::backdrop { background: #18181b70; backdrop-filter: blur(2px); }
   .adj-label { display: inline; color: var(--muted-foreground); font-size: 11px; font-weight: 600; }
   .admin-table .inventory-row:hover td, .admin-table .inventory-row.state-partial:hover td { background: transparent; }
   .admin-table .supplier-cell { padding: 10px 7px; border-radius: 5px; background: var(--secondary); }
+  .admin-table .supplier-cell::before { content: none; }
+  .mobile-supplier-identity { display: block; margin-bottom: 6px; color: var(--muted-foreground); font-size: 11px; font-weight: 700; }
+  .mobile-supplier-identity .supplier-identity { --logo-size: 19px; gap: 4px; }
   .admin-table .inventory-row:hover .supplier-cell { background: var(--secondary); }
   .order-state { margin-top: 0; white-space: nowrap; }
   .workflow-steps { padding: 0 16px 16px; gap: 6px; }
